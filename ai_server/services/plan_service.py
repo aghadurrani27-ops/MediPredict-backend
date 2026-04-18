@@ -4,11 +4,27 @@ from langchain_groq import ChatGroq
 from langchain_core.prompts import PromptTemplate
 from dotenv import load_dotenv
 
+# --- 1. CONFIGURATION & SAFETY CHECKS ---
 load_dotenv()
-os.environ["GROQ_API_KEY"] = os.getenv("GROQ_API_KEY")
 
-# --- 1. HEALTH PLAN GENERATION LOGIC ---
+# Get the key and verify it's not None
+groq_key = os.getenv("GROQ_API_KEY")
+
+if not groq_key:
+    print(" ERROR: GROQ_API_KEY is missing from your .env file!")
+    # Assigning a dummy string prevents the 'NoneType' crash
+    os.environ["GROQ_API_KEY"] = "EMPTY_KEY"
+else:
+    os.environ["GROQ_API_KEY"] = groq_key
+
+# Debug: Print the path where the server expects models to be
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EXPECTED_MODELS_PATH = os.path.join(BASE_DIR, "models")
+print(f"--- 🩺 System Check: Server is looking for models in: {EXPECTED_MODELS_PATH}")
+
+# --- 2. HEALTH PLAN GENERATION LOGIC ---
 def generate_health_plan_service(user_id: str, goal: str):
+    # Initialize LLM inside the function to ensure the API key is set
     llm = ChatGroq(model="llama3-8b-8192", temperature=0.7)
 
     template = """
@@ -38,7 +54,7 @@ def generate_health_plan_service(user_id: str, goal: str):
         return {"error": "Failed to generate plan"}
 
 
-# --- 2. NEW: OCR TEXT PARSING LOGIC ---
+#3. OCR TEXT PARSING LOGIC 
 def parse_lab_text_with_ai(raw_text: str):
     """
     Takes messy text from Tesseract and uses Llama 3 to extract 

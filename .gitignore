@@ -1,12 +1,21 @@
+.env
+ai_server/.env
+
 tf_env/
 venv/
-__pychache__/
+env/
+
+node_modules/
+datasets/
 
 *.pkl
-*.hs
+*.h5
 models/
 
 database/
-
 upload_images/
 uploaded_reports/
+
+__pycache__/
+*.pyc
+*.pyo
