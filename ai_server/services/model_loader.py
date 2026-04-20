@@ -4,10 +4,7 @@ import os
 
 class ModelLoader:
     def __init__(self):
-        self.heart_model = None
-        self.diabetes_model = None
-        self.kidney_model = None
-        self.vision_model = None
+        self.models = {}
         self.load_models()
 
     def load_models(self):
@@ -19,16 +16,22 @@ class ModelLoader:
             models_dir = os.path.join(base_path, "models")
 
             # Load Tabular Models (Joblib)
-            self.heart_model = joblib.load(os.path.join(models_dir, "heart_model.pkl"))
-            self.diabetes_model = joblib.load(os.path.join(models_dir, "diabetes_model.pkl"))
-            self.kidney_model = joblib.load(os.path.join(models_dir, "kidney_model.pkl"))
+            self.models['heart'] = joblib.load(os.path.join(models_dir, "heart_model.pkl"))
+            self.models['diabetes'] = joblib.load(os.path.join(models_dir, "diabetes_model.pkl"))
+            self.models['kidney'] = joblib.load(os.path.join(models_dir, "kidney_model.pkl"))
             
-            # Load Vision Model (TensorFlow)
+            # Load Vision Models (TensorFlow)
             # Use compile=False to avoid loading optimizer state if only predicting
-            self.vision_model = tf.keras.models.load_model(
-                os.path.join(models_dir, "medical_vision_v1.h5"), 
-                compile=False
-            )
+            if os.path.exists(os.path.join(models_dir, "skin_model.h5")):
+                self.models['skin'] = tf.keras.models.load_model(os.path.join(models_dir, "skin_model.h5"), compile=False)
+            if os.path.exists(os.path.join(models_dir, "eyes_model.h5")):
+                self.models['eyes'] = tf.keras.models.load_model(os.path.join(models_dir, "eyes_model.h5"), compile=False)
+            if os.path.exists(os.path.join(models_dir, "nail_model.h5")):
+                self.models['nails'] = tf.keras.models.load_model(os.path.join(models_dir, "nail_model.h5"), compile=False)
+            
+            # Fallback or unified model
+            if os.path.exists(os.path.join(models_dir, "medical_vision_v1.h5")):
+                self.models['medical_vision_v1'] = tf.keras.models.load_model(os.path.join(models_dir, "medical_vision_v1.h5"), compile=False)
             
             print("✅ Status: All models mapped to memory successfully.")
         except Exception as e:

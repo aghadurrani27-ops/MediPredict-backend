@@ -3,17 +3,17 @@ import pytesseract
 import datetime
 from PIL import Image
 from pdf2image import convert_from_bytes
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 
 from models.ocr import LabReportResponse
 from services.plan_service import parse_lab_text_with_ai
-from config.db import database # Added for Database persistence
+from config.db import lab_reports_collection 
+from utils.security import verify_token
 
 router = APIRouter()
-lab_collection = database.get_collection("lab_reports")
 
 @router.post("/upload", response_model=LabReportResponse)
-async def process_lab_report(user_id: str, file: UploadFile = File(...)):
+async def process_lab_report(file: UploadFile = File(...), current_user_id: str = Depends(verify_token)):
     try:
         # 1. Validate the file type
         allowed_types = ["application/pdf", "image/jpeg", "image/png"]
@@ -46,13 +46,13 @@ async def process_lab_report(user_id: str, file: UploadFile = File(...)):
 
         # 4. Save to MongoDB (Professional History Tracking)
         report_doc = {
-            "user_id": user_id,
+            "user_id": current_user_id,
             "filename": file.filename,
             "timestamp": datetime.datetime.utcnow(),
             "lab_values": structured_lab_values,
             "raw_text": extracted_text[:500] # Save a snippet of raw text
         }
-        await lab_collection.insert_one(report_doc)
+        await lab_reports_collection.insert_one(report_doc)
 
         # 5. Return Response
         return LabReportResponse(
